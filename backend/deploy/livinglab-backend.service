@@ -1,0 +1,15 @@
+[Unit]
+Description=Gunicorn instance to serve LivingLab Fisheries FastAPI backend
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/livinglab/backend
+Environment="PATH=/var/www/livinglab/backend/venv/bin"
+Environment="DATABASE_URL=sqlite:///./livinglab.db"
+Environment="SESSION_SECRET=livinglab_secure_session_secret_key_2026"
+ExecStart=/var/www/livinglab/backend/venv/bin/gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 127.0.0.1:8000 --timeout 120
+
+[Install]
+WantedBy=multi-user.target
