@@ -137,39 +137,39 @@ export const downsampleData = (data, maxPoints) => {
 // Downsample telemetry rows to 15-minute intervals (max 4 points per hour)
 export const downsampleTo15Min = (rows, detectedFmt) => {
   if (!rows || rows.length <= 100) return rows;
-  
+
   const grouped = {};
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     if (!row || !row.time) continue;
-    
+
     const dateObj = parseDateSafe(row.time, detectedFmt);
     if (!dateObj) continue;
-    
+
     const year = dateObj.getFullYear();
     const month = dateObj.getMonth();
     const day = dateObj.getDate();
     const hour = dateObj.getHours();
     const minute = dateObj.getMinutes();
-    
+
     // Group into 15-minute slots (0, 15, 30, 45)
     const slot = Math.floor(minute / 15) * 15;
     const key = `${year}-${month}-${day} ${hour}:${slot}`;
-    
+
     if (!grouped[key]) {
       grouped[key] = {
         row: row,
         diff: 999
       };
     }
-    
+
     const currentDiff = Math.abs(minute - slot);
     if (currentDiff < grouped[key].diff) {
       grouped[key].row = row;
       grouped[key].diff = currentDiff;
     }
   }
-  
+
   // Convert back to array and sort chronologically by actual parsed date
   return Object.keys(grouped)
     .map(key => grouped[key].row)
@@ -192,7 +192,7 @@ const isDataStale = (timeStr, detectedFormat) => {
 const getTimeAgo = (timeStr, lang, detectedFormat) => {
   const dateObj = parseDateSafe(timeStr, detectedFormat);
   if (!dateObj) return '-';
-  
+
   const diffMs = Date.now() - dateObj.getTime();
   const diffMins = Math.max(0, Math.floor(diffMs / 60000));
   const diffHours = Math.floor(diffMins / 60);
@@ -242,7 +242,7 @@ const getLabelsForTelemetry = (data, range, language, detectedFormat) => {
 
     if (range === '12h') {
       labels.push(`${hour}.${minute}`);
-    } 
+    }
     else if (range === '3d') {
       if (dateStr !== lastSeenDateStr) {
         lastSeenDateStr = dateStr;
@@ -250,7 +250,7 @@ const getLabelsForTelemetry = (data, range, language, detectedFormat) => {
       } else {
         labels.push(`${hour}.${minute}`);
       }
-    } 
+    }
     else { // 'all'
       const monthNamesIdFull = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       const monthNamesEnFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -434,17 +434,17 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
               token = session.token || "";
             }
           }
-          
+
           await fetch(`${API_URL}/api/telemetri/config`, {
             method: 'POST',
-            headers: { 
+            headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({ spreadsheet_url: pastedUrl })
           });
         }
-        
+
         const response = await fetch(`${API_URL}/api/telemetri`);
         if (response.ok) {
           parsedRows = await response.json();
@@ -598,7 +598,7 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
     if (!rawParsedData || rawParsedData.length === 0) return null;
     const dates = rawParsedData.map(d => parseDateSafe(d.time, detectedFormat)).filter(d => d !== null);
     if (dates.length === 0) return null;
-    
+
     let minDate = dates[0];
     let maxDate = dates[0];
     for (let i = 1; i < dates.length; i++) {
@@ -612,35 +612,35 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
   const get6MonthPeriods = () => {
     const range = getDatasetRange();
     if (!range) return [];
-    
+
     const { minDate, maxDate } = range;
     const diffMs = maxDate.getTime() - minDate.getTime();
     const diffDays = diffMs / (1000 * 60 * 60 * 24);
-    
+
     // If the data spans less than 365 days (1 year), do not provide 6-month options
     if (diffDays < 365) return [];
-    
+
     const periods = [];
-    
+
     // Start from the 1st of the earliest month
     let currentStart = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
-    
+
     const monthNamesId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const monthNamesEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthNames = language === 'id' ? monthNamesId : monthNamesEn;
-    
+
     while (currentStart <= maxDate) {
       const currentEnd = new Date(currentStart.getFullYear(), currentStart.getMonth() + 5, 28); // end of 6th month
-      
+
       const startLabel = `${monthNames[currentStart.getMonth()]} ${currentStart.getFullYear()}`;
       const endLabel = `${monthNames[currentEnd.getMonth()]} ${currentEnd.getFullYear()}`;
-      
+
       periods.push({
         start: new Date(currentStart),
         end: new Date(currentStart.getFullYear(), currentStart.getMonth() + 6, 1), // exclusive end boundary
         label: `${startLabel} - ${endLabel}`
       });
-      
+
       currentStart.setMonth(currentStart.getMonth() + 6);
     }
     return periods;
@@ -651,7 +651,7 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
 
   const getPeriodFilteredData = () => {
     if (!showPeriodDropdown || selectedPeriod === 'all') return rawParsedData;
-    
+
     let periodIndex = parseInt(selectedPeriod, 10);
     if (isNaN(periodIndex) || periodIndex < 0 || periodIndex >= periods.length) {
       // Default to latest period (the last one)
@@ -664,7 +664,7 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
       }
       return rawParsedData;
     }
-    
+
     const period = periods[periodIndex];
     return rawParsedData.filter(row => {
       const d = parseDateSafe(row.time, detectedFormat);
@@ -677,7 +677,7 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
   // Get filtered data based on Time Range Selector (12h, 3d, all) using real timestamps
   const getFilteredData = () => {
     if (periodData.length === 0) return [];
-    
+
     // Dynamically calculate latestDate as the absolute maximum timestamp of all parsed dates in periodData
     const parsedDates = periodData.map(row => parseDateSafe(row.time, detectedFormat)).filter(d => d !== null);
     const latestDate = parsedDates.length > 0 ? new Date(Math.max(...parsedDates.map(d => d.getTime()))) : new Date();
@@ -712,22 +712,22 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
   const activeData = getFilteredData();
   const latestRow = (periodData.length > 0 && periodData[periodData.length - 1]) || { time: '-', suhu: 0, ph: 0, tds: 0 };
 
-  // Status limits check
+  // Status limits check (UPDATE BARU BERDASARKAN FUZZY ESP32)
   const getSuhuStatus = (val) => {
-    if (val < 25.0 || val > 31.0) return { label: language === 'id' ? 'KRITIS' : 'CRITICAL', class: 'status-critical' };
-    if (val < 26.0 || val > 30.0) return { label: language === 'id' ? 'PERINGATAN' : 'WARNING', class: 'status-warning' };
+    if (val <= 20.0 || val >= 36.0) return { label: language === 'id' ? 'KRITIS' : 'CRITICAL', class: 'status-critical' };
+    if (val < 23.0 || val > 32.0) return { label: language === 'id' ? 'PERINGATAN' : 'WARNING', class: 'status-warning' };
     return { label: 'NORMAL', class: 'status-normal' };
   };
 
   const getPhStatus = (val) => {
-    if (val < 6.5 || val > 8.5) return { label: language === 'id' ? 'KRITIS' : 'CRITICAL', class: 'status-critical' };
-    if (val < 7.0 || val > 8.0) return { label: language === 'id' ? 'PERINGATAN' : 'WARNING', class: 'status-warning' };
+    if (val <= 5.5 || val >= 9.5) return { label: language === 'id' ? 'KRITIS' : 'CRITICAL', class: 'status-critical' };
+    if (val < 7.0 || val > 8.5) return { label: language === 'id' ? 'PERINGATAN' : 'WARNING', class: 'status-warning' };
     return { label: 'NORMAL', class: 'status-normal' };
   };
 
   const getTdsStatus = (val) => {
-    if (val < 150 || val > 500) return { label: language === 'id' ? 'KRITIS' : 'CRITICAL', class: 'status-critical' };
-    if (val < 250 || val > 450) return { label: language === 'id' ? 'PERINGATAN' : 'WARNING', class: 'status-warning' };
+    if (val <= 50 || val >= 800) return { label: language === 'id' ? 'KRITIS' : 'CRITICAL', class: 'status-critical' };
+    if (val < 150 || val > 500) return { label: language === 'id' ? 'PERINGATAN' : 'WARNING', class: 'status-warning' };
     return { label: 'NORMAL', class: 'status-normal' };
   };
 
@@ -766,17 +766,17 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
   const getChartConfig = (label, dataPoints, color, bgColor) => {
     const labels = getLabelsForTelemetry(activeData, timeRange, language, detectedFormat);
 
-    // Anomaly Highlight: color and resize point if parameter is outside normal range
+    // Anomaly Highlight: color and resize point if parameter is outside normal range (Update Baru)
     const pointBackgroundColors = dataPoints.map((val, idx) => {
       const item = activeData[idx];
       if (!item) return color;
       let isAnomaly = false;
       if (label === t.suhuLabel) {
-        isAnomaly = item.suhu < 26.0 || item.suhu > 30.0;
-      } else if (label === 'pH') {
-        isAnomaly = item.ph < 7.0 || item.ph > 8.0;
-      } else if (label === 'TDS') {
-        isAnomaly = item.tds < 250 || item.tds > 450;
+        isAnomaly = item.suhu < 23.0 || item.suhu > 32.0;
+      } else if (label === t.phLabel) {
+        isAnomaly = item.ph < 7.0 || item.ph > 8.5;
+      } else if (label === t.tdsLabel) {
+        isAnomaly = item.tds < 150 || item.tds > 500;
       }
       return isAnomaly ? '#ff1744' : color;
     });
@@ -786,11 +786,11 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
       if (!item) return 3;
       let isAnomaly = false;
       if (label === t.suhuLabel) {
-        isAnomaly = item.suhu < 26.0 || item.suhu > 30.0;
-      } else if (label === 'pH') {
-        isAnomaly = item.ph < 7.0 || item.ph > 8.0;
-      } else if (label === 'TDS') {
-        isAnomaly = item.tds < 250 || item.tds > 450;
+        isAnomaly = item.suhu < 23.0 || item.suhu > 32.0;
+      } else if (label === t.phLabel) {
+        isAnomaly = item.ph < 7.0 || item.ph > 8.5;
+      } else if (label === t.tdsLabel) {
+        isAnomaly = item.tds < 150 || item.tds > 500;
       }
       return isAnomaly ? 6 : 3;
     });
@@ -800,11 +800,11 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
       if (!item) return 6;
       let isAnomaly = false;
       if (label === t.suhuLabel) {
-        isAnomaly = item.suhu < 26.0 || item.suhu > 30.0;
-      } else if (label === 'pH') {
-        isAnomaly = item.ph < 7.0 || item.ph > 8.0;
-      } else if (label === 'TDS') {
-        isAnomaly = item.tds < 250 || item.tds > 450;
+        isAnomaly = item.suhu < 23.0 || item.suhu > 32.0;
+      } else if (label === t.phLabel) {
+        isAnomaly = item.ph < 7.0 || item.ph > 8.5;
+      } else if (label === t.tdsLabel) {
+        isAnomaly = item.tds < 150 || item.tds > 500;
       }
       return isAnomaly ? 8 : 6;
     });
@@ -857,8 +857,8 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
             return 'transparent';
           }
         },
-        ticks: { 
-          color: '#64748b', 
+        ticks: {
+          color: '#64748b',
           font: { family: 'Inter', size: 9 },
           autoSkip: timeRange !== 'all'
         }
@@ -902,23 +902,23 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
     guideStep4: language === 'id' ? 'Salin link spreadsheet dan tempel pada kolom di atas.' : 'Copy the spreadsheet link and paste it into the column above.',
     guideStep5: language === 'id' ? 'Sistem merelasikan ID secara otomatis guna menghindari CORS.' : 'System binds the ID automatically to bypass CORS checks.',
 
-    // Cards Suhu
+    // Cards Suhu (Update Baru)
     suhuLabel: language === 'id' ? 'Temperatur Air' : 'Temperature',
     suhuTooltip: language === 'id'
-      ? 'Normal: 26°C - 30°C. Suhu air memengaruhi laju respirasi, metabolisme, dan nafsu makan ikan di Kolam Bioflok.'
-      : 'Normal: 26°C - 30°C. Temperature affects respiration, metabolism, and fish appetite in Biofloc Pond.',
+      ? 'Normal: 23°C - 32°C. Suhu air memengaruhi laju respirasi, metabolisme, dan nafsu makan ikan di Kolam Bioflok.'
+      : 'Normal: 23°C - 32°C. Temperature affects respiration, metabolism, and fish appetite in Biofloc Pond.',
 
-    // Cards pH
+    // Cards pH (Update Baru)
     phLabel: language === 'id' ? 'Kadar pH' : 'pH Level',
     phTooltip: language === 'id'
-      ? 'Normal: 7.0 - 8.0. Stabilitas keasaman (pH) mencegah kerusakan jaringan insang dan stres toksisitas air.'
-      : 'Normal: 7.0 - 8.0. Acidity (pH) stability prevents gill tissue damage and water toxicity stress.',
+      ? 'Normal: 7.0 - 8.5. Stabilitas keasaman (pH) mencegah kerusakan jaringan insang dan stres toksisitas air.'
+      : 'Normal: 7.0 - 8.5. Acidity (pH) stability prevents gill tissue damage and water toxicity stress.',
 
-    // Cards TDS
+    // Cards TDS (Update Baru)
     tdsLabel: language === 'id' ? 'TDS (Zat Padat Terlarut)' : 'TDS (Total Dissolved Solids)',
     tdsTooltip: language === 'id'
-      ? 'Normal: 250 - 450 ppm. Mengukur konsentrasi senyawa terlarut (mineral dan garam). TDS tinggi menghambat oksigen kolam.'
-      : 'Normal: 250 - 450 ppm. Measures concentration of dissolved compounds (minerals and salts). High TDS hinders pond oxygen.',
+      ? 'Normal: 150 - 500 ppm. Mengukur konsentrasi senyawa terlarut (mineral dan garam). TDS tinggi menghambat oksigen kolam.'
+      : 'Normal: 150 - 500 ppm. Measures concentration of dissolved compounds (minerals and salts). High TDS hinders pond oxygen.',
 
     recordedAt: language === 'id' ? 'Terekam' : 'Recorded',
     chartHeader: language === 'id' ? 'Histori Data Sensor Kolam Bioflok' : 'Biofloc Pond Sensor Data History',
@@ -949,10 +949,10 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
           {(() => {
             const stale = isDataStale(latestRow.time, detectedFormat);
             return (
-              <span 
-                className={`status-badge ${stale ? 'status-critical' : 'updating'}`} 
-                style={{ 
-                  fontSize: '0.75rem', 
+              <span
+                className={`status-badge ${stale ? 'status-critical' : 'updating'}`}
+                style={{
+                  fontSize: '0.75rem',
                   padding: '0.25rem 0.75rem',
                   background: stale ? 'rgba(255, 23, 68, 0.08)' : 'rgba(0, 242, 254, 0.08)',
                   border: stale ? '1px solid var(--accent-red)' : '1px solid rgba(0, 242, 254, 0.2)',
@@ -960,8 +960,8 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
                 }}
               >
                 <span className="status-pulse" style={{ backgroundColor: stale ? 'var(--accent-red)' : 'currentColor' }}></span>
-                {stale 
-                  ? (language === 'id' ? 'Data Terlambat' : 'Stale Data') 
+                {stale
+                  ? (language === 'id' ? 'Data Terlambat' : 'Stale Data')
                   : (language === 'id' ? 'Data Terbaru: ' : 'Latest data: ') + getTimeAgo(latestRow.time, language, detectedFormat)
                 }
               </span>
@@ -970,11 +970,11 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
         </div>
       </div>
 
-      {/* Threshold Warning Banner */}
+      {/* Threshold Warning Banner (Update Baru) */}
       {(() => {
-        const isSuhuOut = latestRow.suhu < 26.0 || latestRow.suhu > 30.0;
-        const isPhOut = latestRow.ph < 7.0 || latestRow.ph > 8.0;
-        const isTdsOut = latestRow.tds < 250 || latestRow.tds > 450;
+        const isSuhuOut = latestRow.suhu < 23.0 || latestRow.suhu > 32.0;
+        const isPhOut = latestRow.ph < 7.0 || latestRow.ph > 8.5;
+        const isTdsOut = latestRow.tds < 150 || latestRow.tds > 500;
         const hasAlert = isSuhuOut || isPhOut || isTdsOut;
         if (!hasAlert) return null;
         return (
@@ -1261,7 +1261,7 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
                 ) : (
                   <Line
                     ref={phChartRef}
-                    data={getChartConfig('pH', activeData.map(d => d.ph), '#00e676', 'rgba(0, 230, 118, 0.02)')}
+                    data={getChartConfig(t.phLabel, activeData.map(d => d.ph), '#00e676', 'rgba(0, 230, 118, 0.02)')}
                     options={chartOptions}
                   />
                 )}
@@ -1289,7 +1289,7 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
                 ) : (
                   <Line
                     ref={tdsChartRef}
-                    data={getChartConfig('TDS', activeData.map(d => d.tds), '#ff9100', 'rgba(255, 145, 0, 0.02)')}
+                    data={getChartConfig(t.tdsLabel, activeData.map(d => d.tds), '#ff9100', 'rgba(255, 145, 0, 0.02)')}
                     options={chartOptions}
                   />
                 )}
@@ -1320,3 +1320,5 @@ export default function RealTimeTelemetry({ language, triggerRefresh }) {
     </div>
   );
 }
+
+

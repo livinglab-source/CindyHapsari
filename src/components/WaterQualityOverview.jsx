@@ -6,10 +6,10 @@ const wSuhu = 0.3;
 const wPh = 0.4;
 const wTds = 0.3;
 
-// Ideal Ranges and Limits
-// Suhu: ideal 26-30, limits [20, 36]
-// pH: ideal 6.5-8.0, limits [5.0, 9.5]
-// TDS: ideal 200-700, limits [50, 1000]
+// Ideal Ranges and Limits (Berdasarkan Fuzzy ESP32)
+// Suhu: ideal 23.0-32.0, limits [20.0, 36.0]
+// pH: ideal 7.0-8.5, limits [5.5, 9.5]
+// TDS: ideal 150-500, limits [50, 800]
 const calculateParameterScore = (val, minIdeal, maxIdeal, minLimit, maxLimit) => {
   if (val >= minIdeal && val <= maxIdeal) return 100;
   if (val < minIdeal) {
@@ -23,12 +23,12 @@ const calculateParameterScore = (val, minIdeal, maxIdeal, minLimit, maxLimit) =>
 
 const calculateWQI = (suhu, ph, tds) => {
   const valSuhu = (suhu != null && !isNaN(suhu)) ? suhu : 28.0;
-  const valPh = (ph != null && !isNaN(ph)) ? ph : 7.2;
-  const valTds = (tds != null && !isNaN(tds)) ? tds : 350;
+  const valPh = (ph != null && !isNaN(ph)) ? ph : 7.7;
+  const valTds = (tds != null && !isNaN(tds)) ? tds : 325;
 
-  const scoreSuhu = calculateParameterScore(valSuhu, 26.0, 30.0, 20.0, 36.0);
-  const scorePh = calculateParameterScore(valPh, 6.5, 8.0, 5.0, 9.5);
-  const scoreTds = calculateParameterScore(valTds, 200, 700, 50, 1000);
+  const scoreSuhu = calculateParameterScore(valSuhu, 23.0, 32.0, 20.0, 36.0);
+  const scorePh = calculateParameterScore(valPh, 7.0, 8.5, 5.5, 9.5);
+  const scoreTds = calculateParameterScore(valTds, 150, 500, 50, 800);
 
   const wqiVal = (scoreSuhu * wSuhu) + (scorePh * wPh) + (scoreTds * wTds);
   return Math.round(wqiVal);
@@ -43,18 +43,18 @@ const getWQIStatus = (wqi, lang) => {
 
 const getParameterStatus = (param, val, lang) => {
   if (param === 'suhu') {
-    if (val >= 26.0 && val <= 30.0) return { label: lang === 'id' ? 'Ideal' : 'Ideal', class: 'status-normal' };
-    if (val < 25.0 || val > 31.0) return { label: lang === 'id' ? 'Kritis' : 'Critical', class: 'status-critical' };
+    if (val >= 23.0 && val <= 32.0) return { label: lang === 'id' ? 'Ideal' : 'Ideal', class: 'status-normal' };
+    if (val <= 20.0 || val >= 36.0) return { label: lang === 'id' ? 'Kritis' : 'Critical', class: 'status-critical' };
     return { label: lang === 'id' ? 'Peringatan' : 'Warning', class: 'status-warning' };
   }
   if (param === 'ph') {
-    if (val >= 6.5 && val <= 8.0) return { label: lang === 'id' ? 'Ideal' : 'Ideal', class: 'status-normal' };
-    if (val < 6.0 || val > 8.5) return { label: lang === 'id' ? 'Kritis' : 'Critical', class: 'status-critical' };
+    if (val >= 7.0 && val <= 8.5) return { label: lang === 'id' ? 'Ideal' : 'Ideal', class: 'status-normal' };
+    if (val <= 5.5 || val >= 9.5) return { label: lang === 'id' ? 'Kritis' : 'Critical', class: 'status-critical' };
     return { label: lang === 'id' ? 'Peringatan' : 'Warning', class: 'status-warning' };
   }
   if (param === 'tds') {
-    if (val >= 200 && val <= 700) return { label: lang === 'id' ? 'Ideal' : 'Ideal', class: 'status-normal' };
-    if (val < 100 || val > 800) return { label: lang === 'id' ? 'Kritis' : 'Critical', class: 'status-critical' };
+    if (val >= 150 && val <= 500) return { label: lang === 'id' ? 'Ideal' : 'Ideal', class: 'status-normal' };
+    if (val <= 50 || val >= 800) return { label: lang === 'id' ? 'Kritis' : 'Critical', class: 'status-critical' };
     return { label: lang === 'id' ? 'Peringatan' : 'Warning', class: 'status-warning' };
   }
   return { label: '', class: '' };
@@ -91,19 +91,19 @@ const t = {
     noTelemetry: "Belum ada data sensor yang terekam. Silakan periksa kembali konfigurasi spreadsheet Anda di tab Telemetri.",
     loadingData: "Menganalisis indeks kualitas air kolam...",
     offlineWarning: "Server offline. Menggunakan cadangan data sensor lokal.",
-    // Rule based action guidelines:
-    suhu_kritis_rendah: "Suhu air terlalu dingin (di bawah 25°C). Kurangi pemberian pakan sebanyak 20-30% agar pakan tidak bersisa di dasar kolam. Tunda menambah air baru jika airnya juga dingin.",
-    suhu_peringatan_rendah: "Suhu air agak dingin (25.0-25.9°C). Kurangi pemberian pakan sebanyak 10-15% karena nafsu makan dan pencernaan ikan sedang lambat.",
-    suhu_peringatan_tinggi: "Suhu air agak hangat (30.1-31.0°C). Nyalakan kincir/aerator tambahan. Kurangi porsi pakan jika ikan terlihat diam di permukaan air.",
-    suhu_kritis_tinggi: "Suhu air terlalu panas (di atas 31°C). Nyalakan kincir/aerator secara maksimal. Kurangi porsi pakan sebanyak 20% agar ikan tidak stres kekurangan oksigen akibat air yang panas.",
-    ph_kritis_rendah: "BAHAYA! Air kolam terlalu asam (pH di bawah 6.0). Stop memberi pakan sementara. Segera taburkan kapur dolomit sebanyak 15-20 gram untuk setiap 1 meter kubik air kolam, lalu sedot dan buang kotoran di dasar kolam.",
-    ph_peringatan_rendah: "Air kolam agak asam (pH 6.0-6.4). Taburkan kapur dolomit sebanyak 10 gram untuk setiap 1 meter kubik air kolam secara merata di sore hari agar keasaman air stabil.",
-    ph_peringatan_basa: "Air kolam agak basa (pH 8.1-8.5). Tambahkan molase (tetes tebu) sebanyak 5 ml untuk setiap 1 meter kubik air kolam guna menurunkan pH secara alami.",
-    ph_kritis_basa: "Air kolam terlalu basa (pH di atas 8.5). Stop memberi pakan sementara. Tambahkan molase (tetes tebu) sebanyak 10-15 ml untuk setiap 1 meter kubik air kolam dan ganti sebagian (sekitar 15%) air kolam untuk membuang racun amonia.",
-    tds_kritis_rendah: "Mineral air kolam terlalu encer/sedikit (TDS di bawah 100 ppm). Tambahkan garam krosok (garam ikan) sebanyak 100 gram dan kapur dolomit sebanyak 10 gram untuk setiap 1 meter kubik air kolam agar kandungan mineral air kembali seimbang.",
-    tds_peringatan_rendah: "Mineral air kolam agak kurang (TDS 100-199 ppm). Tambahkan garam krosok (garam ikan) sebanyak 50 gram untuk setiap 1 meter kubik air kolam guna menjaga daya tahan tubuh ikan.",
-    tds_peringatan_tinggi: "Zat kotoran terlarut agak tinggi (TDS 701-800 ppm). Sedot dan buang sisa pakan/lumpur di dasar kolam secara tipis-tipis, lalu kurangi porsi pakan harian sebanyak 10%.",
-    tds_kritis_tinggi: "Zat kotoran terlarut terlalu pekat/kotor (TDS di atas 800 ppm). Segera sedot dan buang kotoran di dasar kolam secara menyeluruh. Ganti sekitar 20% air kolam dengan air bersih baru, dan puasakan ikan (jangan diberi pakan) selama 1 hari agar beban air berkurang."
+    // Rule based action guidelines (Updated based on new thresholds):
+    suhu_kritis_rendah: "Suhu air terlalu dingin (di bawah 20°C). Kurangi atau hentikan pemberian pakan karena nafsu makan menurun drastis. Tunda menambah air baru jika airnya juga dingin.",
+    suhu_peringatan_rendah: "Suhu air agak dingin (20.0-22.9°C). Kurangi pemberian pakan sebanyak 10-15% karena pencernaan ikan sedang lambat.",
+    suhu_peringatan_tinggi: "Suhu air agak hangat (32.1-35.9°C). Nyalakan kincir/aerator tambahan. Kurangi porsi pakan jika ikan terlihat diam di permukaan air.",
+    suhu_kritis_tinggi: "Suhu air terlalu panas (di atas 36°C). Nyalakan kincir/aerator secara maksimal. Kurangi porsi pakan sebanyak 20% agar ikan tidak stres kekurangan oksigen akibat air yang panas.",
+    ph_kritis_rendah: "BAHAYA! Air kolam terlalu asam (pH di bawah 5.5). Stop memberi pakan sementara. Segera taburkan kapur dolomit sebanyak 15-20 gram untuk setiap 1 meter kubik air kolam, lalu sedot kotoran.",
+    ph_peringatan_rendah: "Air kolam agak asam (pH 5.6-6.9). Taburkan kapur dolomit sebanyak 10 gram untuk setiap 1 meter kubik air kolam secara merata di sore hari agar keasaman air stabil.",
+    ph_peringatan_basa: "Air kolam agak basa (pH 8.6-9.4). Tambahkan molase (tetes tebu) sebanyak 5 ml untuk setiap 1 meter kubik air kolam guna menurunkan pH secara alami.",
+    ph_kritis_basa: "Air kolam terlalu basa (pH di atas 9.5). Stop memberi pakan sementara. Tambahkan molase (tetes tebu) sebanyak 10-15 ml per meter kubik air dan ganti sebagian air untuk membuang amonia.",
+    tds_kritis_rendah: "Mineral air kolam terlalu encer/sedikit (TDS di bawah 50 ppm). Tambahkan garam krosok (garam ikan) sebanyak 100 gram dan kapur dolomit 10 gram per meter kubik agar mineral seimbang.",
+    tds_peringatan_rendah: "Mineral air kolam agak kurang (TDS 50-149 ppm). Tambahkan garam krosok (garam ikan) sebanyak 50 gram untuk setiap 1 meter kubik air kolam guna menjaga daya tahan tubuh ikan.",
+    tds_peringatan_tinggi: "Zat kotoran terlarut agak tinggi (TDS 501-799 ppm). Sedot dan buang sisa pakan/lumpur di dasar kolam secara tipis-tipis, lalu kurangi porsi pakan harian sebanyak 10%.",
+    tds_kritis_tinggi: "Zat kotoran terlarut terlalu pekat/kotor (TDS di atas 800 ppm). Segera sedot kotoran di dasar kolam secara menyeluruh. Ganti sekitar 20% air kolam dan puasakan ikan selama 1 hari."
   },
   en: {
     title: "Water Quality Evaluation",
@@ -134,36 +134,36 @@ const t = {
     noTelemetry: "No telemetry data recorded yet. Please double check your spreadsheet configuration in the Telemetry tab.",
     loadingData: "Analyzing pond water quality index...",
     offlineWarning: "Server offline. Using local sensor data backup.",
-    // Rule based action guidelines:
-    suhu_kritis_rendah: "Water temperature is too cold (below 25°C). Reduce feeding by 20-30% to prevent leftover feed on the bottom. Avoid adding cold fresh water.",
-    suhu_peringatan_rendah: "Water temperature is slightly cold (25.0-25.9°C). Reduce feed by 10-15% as fish appetite and digestion slow down.",
-    suhu_peringatan_tinggi: "Water temperature is slightly warm (30.1-31.0°C). Turn on extra aerators. Reduce feed if fish hang around the surface.",
-    suhu_kritis_tinggi: "Water temperature is too hot (above 31°C). Run aerators at maximum capacity. Cut daily feed by 20% to prevent fish oxygen stress from hot water.",
-    ph_kritis_rendah: "DANGER! Water is too acidic (pH below 6.0). Temporarily stop feeding. Immediately apply dolomite lime at 15-20 grams per cubic meter of water, then siphon and clean bottom waste.",
-    ph_peringatan_rendah: "Water is slightly acidic (pH 6.0-6.4). Apply dolomite lime at 10 grams per cubic meter of water evenly in the afternoon to stabilize acidity.",
-    ph_peringatan_basa: "Water is slightly alkaline (pH 8.1-8.5). Add molasses at 5 ml per cubic meter of water to lower pH naturally.",
-    ph_kritis_basa: "Water is too alkaline (pH above 8.5). Stop feeding. Add molasses at 10-15 ml per cubic meter of water and replace 15% of pond water to remove toxic ammonia.",
-    tds_kritis_rendah: "Water minerals are too low (TDS below 100 ppm). Add crude salt at 100 grams and dolomite lime at 10 grams per cubic meter of water to balance minerals.",
-    tds_peringatan_rendah: "Water minerals are slightly low (TDS 100-199 ppm). Add crude salt at 50 grams per cubic meter of water to support fish strength.",
-    tds_peringatan_tinggi: "Dissolved waste is slightly high (TDS 701-800 ppm). Siphon and clean leftover feed/mud from the bottom lightly, and cut daily feed by 10%.",
-    tds_kritis_tinggi: "Dissolved waste is too thick/dirty (TDS above 8000 ppm). Siphon and clean bottom sludge thoroughly. Replace 20% of water with fresh water, and fast the fish for 1 day to reduce waste load."
+    // Rule based action guidelines (Updated based on new thresholds):
+    suhu_kritis_rendah: "Water temperature is too cold (below 20°C). Reduce or stop feeding as fish appetite drops drastically. Avoid adding cold fresh water.",
+    suhu_peringatan_rendah: "Water temperature is slightly cold (20.0-22.9°C). Reduce feed by 10-15% as fish digestion slows down.",
+    suhu_peringatan_tinggi: "Water temperature is slightly warm (32.1-35.9°C). Turn on extra aerators. Reduce feed if fish hang around the surface.",
+    suhu_kritis_tinggi: "Water temperature is too hot (above 36°C). Run aerators at maximum capacity. Cut daily feed by 20% to prevent fish oxygen stress.",
+    ph_kritis_rendah: "DANGER! Water is too acidic (pH below 5.5). Temporarily stop feeding. Immediately apply dolomite lime at 15-20 grams per cubic meter of water, then siphon bottom waste.",
+    ph_peringatan_rendah: "Water is slightly acidic (pH 5.6-6.9). Apply dolomite lime at 10 grams per cubic meter of water evenly in the afternoon to stabilize acidity.",
+    ph_peringatan_basa: "Water is slightly alkaline (pH 8.6-9.4). Add molasses at 5 ml per cubic meter of water to lower pH naturally.",
+    ph_kritis_basa: "Water is too alkaline (pH above 9.5). Stop feeding. Add molasses at 10-15 ml per cubic meter and replace part of the water to remove toxic ammonia.",
+    tds_kritis_rendah: "Water minerals are too low (TDS below 50 ppm). Add crude salt at 100 grams and dolomite lime at 10 grams per cubic meter of water to balance minerals.",
+    tds_peringatan_rendah: "Water minerals are slightly low (TDS 50-149 ppm). Add crude salt at 50 grams per cubic meter of water to support fish strength.",
+    tds_peringatan_tinggi: "Dissolved waste is slightly high (TDS 501-799 ppm). Siphon and clean leftover feed/mud from the bottom lightly, and cut daily feed by 10%.",
+    tds_kritis_tinggi: "Dissolved waste is too thick/dirty (TDS above 800 ppm). Siphon and clean bottom sludge thoroughly. Replace 20% of water and fast the fish for 1 day."
   }
 };
 
 function GaugeMeter({ percentage, label, color }) {
   const safePercent = (percentage != null && !isNaN(percentage)) ? percentage : 0;
-  
+
   const cx = 85;
   const cy = 80;
   const radius = 48; // length of needle
-  
+
   // Calculate end point of needle using trigonometry
   // 0% is pointing left (angle = Math.PI)
   // 100% is pointing right (angle = 2 * Math.PI)
   const angle = Math.PI + (safePercent / 100) * Math.PI;
   const x2 = cx + radius * Math.cos(angle);
   const y2 = cy + radius * Math.sin(angle);
-  
+
   const strokeDash = 204.2; // Pi * R = 3.14159 * 65
   const strokeOffset = strokeDash - (safePercent / 100) * strokeDash;
 
@@ -220,7 +220,7 @@ function GaugeMeter({ percentage, label, color }) {
         <circle cx={cx} cy={cy} r="8" fill="var(--bg-secondary)" stroke="#ffffff" strokeWidth="2.5" />
         <circle cx={cx} cy={cy} r="3" fill="var(--accent-cyan)" />
       </svg>
-      
+
       <div style={{ marginTop: '-28px', marginBottom: '1.25rem', zIndex: 10, position: 'relative' }}>
         <h3 style={{ fontSize: '2.2rem', fontWeight: '800', color: 'white', margin: 0, fontFamily: 'var(--font-display)', textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>
           {percentage}%
@@ -249,14 +249,14 @@ function GaugeMeter({ percentage, label, color }) {
 export default function WaterQualityOverview({ language }) {
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
-  const [realtimeData, setRealtimeData] = useState({ suhu: 28.0, ph: 7.2, tds: 350, time: '-' });
-  
+  const [realtimeData, setRealtimeData] = useState({ suhu: 28.0, ph: 7.7, tds: 325, time: '-' });
+
   // Forecast selector states: 'all' (All Days average), 'H1', 'H2', 'H3'
   const [forecastSelector, setForecastSelector] = useState('all');
-  const [forecastAllDays, setForecastAllDays] = useState({ suhu: 28.0, ph: 7.2, tds: 350 });
-  const [forecastH1, setForecastH1] = useState({ suhu: 28.0, ph: 7.2, tds: 350 });
-  const [forecastH2, setForecastH2] = useState({ suhu: 28.0, ph: 7.2, tds: 350 });
-  const [forecastH3, setForecastH3] = useState({ suhu: 28.0, ph: 7.2, tds: 350 });
+  const [forecastAllDays, setForecastAllDays] = useState({ suhu: 28.0, ph: 7.7, tds: 325 });
+  const [forecastH1, setForecastH1] = useState({ suhu: 28.0, ph: 7.7, tds: 325 });
+  const [forecastH2, setForecastH2] = useState({ suhu: 28.0, ph: 7.7, tds: 325 });
+  const [forecastH3, setForecastH3] = useState({ suhu: 28.0, ph: 7.7, tds: 325 });
   const [rawForecastResponse, setRawForecastResponse] = useState(null);
 
   const activeLang = language === 'en' ? 'en' : 'id';
@@ -361,9 +361,9 @@ export default function WaterQualityOverview({ language }) {
         }
       } else {
         // Absolute default mock values if no cache exists
-        const baseTemp = latestTelemetry ? latestTelemetry.suhu : 29.0;
+        const baseTemp = latestTelemetry ? latestTelemetry.suhu : 28.0;
         const basePh = latestTelemetry ? latestTelemetry.ph : 7.7;
-        const baseTds = latestTelemetry ? latestTelemetry.tds : 350;
+        const baseTds = latestTelemetry ? latestTelemetry.tds : 325;
 
         const h1 = { suhu: baseTemp - 0.4, ph: basePh - 0.3, tds: baseTds + 8 };
         const h2 = { suhu: baseTemp - 1.1, ph: basePh - 0.7, tds: baseTds + 15 };
@@ -451,36 +451,36 @@ export default function WaterQualityOverview({ language }) {
   const getRuleBasedAlerts = (suhu, ph, tds) => {
     const list = [];
 
-    // Suhu rules
-    if (suhu < 25.0) {
+    // Suhu rules (Optimal: 23-32)
+    if (suhu <= 20.0) {
       list.push({ key: 'suhu', type: 'critical', text: labels.suhu_kritis_rendah, label: labels.suhuLabel, val: `${suhu}°C` });
-    } else if (suhu < 26.0) {
+    } else if (suhu < 23.0) {
       list.push({ key: 'suhu', type: 'warning', text: labels.suhu_peringatan_rendah, label: labels.suhuLabel, val: `${suhu}°C` });
-    } else if (suhu > 31.0) {
+    } else if (suhu >= 36.0) {
       list.push({ key: 'suhu', type: 'critical', text: labels.suhu_kritis_tinggi, label: labels.suhuLabel, val: `${suhu}°C` });
-    } else if (suhu > 30.0) {
+    } else if (suhu > 32.0) {
       list.push({ key: 'suhu', type: 'warning', text: labels.suhu_peringatan_tinggi, label: labels.suhuLabel, val: `${suhu}°C` });
     }
 
-    // pH rules
-    if (ph < 6.0) {
+    // pH rules (Optimal: 7.0-8.5)
+    if (ph <= 5.5) {
       list.push({ key: 'ph', type: 'critical', text: labels.ph_kritis_rendah, label: labels.phLabel, val: ph });
-    } else if (ph < 6.5) {
+    } else if (ph < 7.0) {
       list.push({ key: 'ph', type: 'warning', text: labels.ph_peringatan_rendah, label: labels.phLabel, val: ph });
-    } else if (ph > 8.5) {
+    } else if (ph >= 9.5) {
       list.push({ key: 'ph', type: 'critical', text: labels.ph_kritis_basa, label: labels.phLabel, val: ph });
-    } else if (ph > 8.0) {
+    } else if (ph > 8.5) {
       list.push({ key: 'ph', type: 'warning', text: labels.ph_peringatan_basa, label: labels.phLabel, val: ph });
     }
 
-    // TDS rules
-    if (tds < 100) {
+    // TDS rules (Optimal: 150-500)
+    if (tds <= 50) {
       list.push({ key: 'tds', type: 'critical', text: labels.tds_kritis_rendah, label: labels.tdsLabel, val: `${tds} ppm` });
-    } else if (tds < 200) {
+    } else if (tds < 150) {
       list.push({ key: 'tds', type: 'warning', text: labels.tds_peringatan_rendah, label: labels.tdsLabel, val: `${tds} ppm` });
-    } else if (tds > 800) {
+    } else if (tds >= 800) {
       list.push({ key: 'tds', type: 'critical', text: labels.tds_kritis_tinggi, label: labels.tdsLabel, val: `${tds} ppm` });
-    } else if (tds > 700) {
+    } else if (tds > 500) {
       list.push({ key: 'tds', type: 'warning', text: labels.tds_peringatan_tinggi, label: labels.tdsLabel, val: `${tds} ppm` });
     }
 
@@ -495,7 +495,7 @@ export default function WaterQualityOverview({ language }) {
     const alertsH1 = getRuleBasedAlerts(forecastH1.suhu, forecastH1.ph, forecastH1.tds).map(a => ({ ...a, daySuffix: ' (H+1)' }));
     const alertsH2 = getRuleBasedAlerts(forecastH2.suhu, forecastH2.ph, forecastH2.tds).map(a => ({ ...a, daySuffix: ' (H+2)' }));
     const alertsH3 = getRuleBasedAlerts(forecastH3.suhu, forecastH3.ph, forecastH3.tds).map(a => ({ ...a, daySuffix: ' (H+3)' }));
-    
+
     // De-duplicate same alerts by prioritizing the earliest day they trigger
     const alertMap = new Map();
     [...alertsH1, ...alertsH2, ...alertsH3].forEach(alert => {
@@ -515,7 +515,7 @@ export default function WaterQualityOverview({ language }) {
 
   return (
     <div className="telemetry-grid" style={{ animation: 'pulse-glow 0.5s ease-out' }}>
-      
+
       {/* Top Status Bar (Only Metadata, removing duplicate title/subtitle) */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px', width: '100%', marginBottom: '0.5rem' }}>
         <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
@@ -525,7 +525,7 @@ export default function WaterQualityOverview({ language }) {
 
       {/* Two Main Cards Grid */}
       <div className="metrics-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
-        
+
         {/* CARD KIRI: Real-time Water Quality Index */}
         <div className="glass-panel" style={{ padding: 'clamp(1.25rem, 4vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1.5rem', minHeight: '380px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -590,7 +590,7 @@ export default function WaterQualityOverview({ language }) {
               </h3>
               <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>{labels.predDesc}</p>
             </div>
-            
+
             {/* Forecast Selector Tab */}
             <div className="range-selector" style={{ background: 'rgba(255,255,255,0.03)', padding: '2px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
               <button
@@ -678,14 +678,14 @@ export default function WaterQualityOverview({ language }) {
         </div>
 
         <div className="recommendations-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '2rem', marginTop: '0.5rem' }}>
-          
+
           {/* REKOMENDASI CARD KIRI (REAL-TIME DATA ACTION) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <h4 style={{ color: '#ffffff', fontSize: '0.95rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--accent-cyan)' }}></span>
               {labels.realTimeCard} (Real-time)
             </h4>
-            
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {rtAlerts.length === 0 ? (
                 <div style={{
@@ -741,12 +741,12 @@ export default function WaterQualityOverview({ language }) {
             <h4 style={{ color: '#ffffff', fontSize: '0.95rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--accent-green)' }}></span>
               {labels.predCard}{' '}
-              {forecastSelector === 'all' 
+              {forecastSelector === 'all'
                 ? `(${activeLang === 'id' ? 'Mitigasi 3 Hari Ke Depan' : 'Mitigation for Next 3 Days'})`
                 : `(${activeLang === 'id' ? 'Mitigasi Hari' : 'Mitigation Day'} ${forecastSelector.replace('H', 'H+')})`
               }
             </h4>
-            
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {fcAlerts.length === 0 ? (
                 <div style={{
@@ -763,10 +763,10 @@ export default function WaterQualityOverview({ language }) {
                 }}>
                   <ShieldCheck size={20} style={{ color: 'var(--accent-green)', flexShrink: 0, marginTop: '2px' }} />
                   <span>
-                    {forecastSelector === 'all' 
-                      ? (activeLang === 'id' 
-                          ? 'Seluruh parameter kualitas air diprediksi stabil dalam batas ideal selama 3 hari ke depan. Tidak ada anomali terdeteksi.' 
-                          : 'All water parameters are predicted to remain stable within ideal limits for the next 3 days. No anomalies detected.')
+                    {forecastSelector === 'all'
+                      ? (activeLang === 'id'
+                        ? 'Seluruh parameter kualitas air diprediksi stabil dalam batas ideal selama 3 hari ke depan. Tidak ada anomali terdeteksi.'
+                        : 'All water parameters are predicted to remain stable within ideal limits for the next 3 days. No anomalies detected.')
                       : labels.idealText
                     }
                   </span>
@@ -806,7 +806,7 @@ export default function WaterQualityOverview({ language }) {
 
         </div>
       </div>
-      
+
     </div>
   );
 }

@@ -10,8 +10,10 @@ app = FastAPI(title="Living Lab Fisheries API", version="1.0.0")
 
 # CORS middleware configuration
 allowed_origins = [
-    "http://localhost:5173",
+    "http://192.168.10.54:5173",
+    "http://192.168.11.254:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:5173",
     "https://livinglab-fisheries.undiksha.ac.id", # typical production domain
 ]
 
@@ -46,4 +48,4 @@ app.include_router(prediksi.router)
 app.include_router(scheduler.router)
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8005, reload=False)
