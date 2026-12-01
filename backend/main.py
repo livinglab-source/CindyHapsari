@@ -15,6 +15,7 @@ allowed_origins = [
     "http://127.0.0.1:5173",
     "http://localhost:5173",
     "https://livinglab-fisheries.undiksha.ac.id", # typical production domain
+    "https://cindy-hapsari.vercel.app/#/home"
 ]
 
 # Support custom client origin from env
